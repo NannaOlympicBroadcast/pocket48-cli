@@ -103,19 +103,31 @@ async function flipAsk(context, positionals) {
     const [target, ...rest] = positionals;
     const question = rest.join(' ').trim();
     if (!target || !question) {
-        throw new CliError('用法：snh48 flip ask <成员名|memberId> <问题> [--price <价格ID>]');
+        throw new CliError('用法：snh48 flip ask <成员名|memberId> <问题> [--price <鸡腿数>] [--type <1文字|2语音|3视频>] [--privacy <1公开|2私密|3匿名>]');
     }
 
     const { memberId, member } = await resolveMember(context, target);
     const auth = await context.auth();
 
+    // 注意：口袋 48 服务端实际期望的字段名是 content/type/cost/answerType，
+    // 且 memberId 必须是 number（不是字符串）。之前这里用的
+    // question/questionType/priceId 是错的字段名，且完全没传 type（公开/私密/匿名），
+    // 服务端收到无法识别的结构后只会返回一个兜底的 "系统繁忙，请稍后再试"，
+    // 而不是具体的参数校验错误，非常容易被误判成网络/风控问题。
+    // 参考：官方“牙牙消息”桌面端源码 https://github.com/yk1z/yaya_msg
+    //   src/renderer/flip-feature.js 的 executeSendFlip()
+    //   src/common/pocket-runtime.mjs 的 sendFlipQuestion()
+    const answerType = flagNumber(context.flags, 'type', 1);       // 1文字 2语音 3视频
+    const privacyType = flagNumber(context.flags, 'privacy', 2);   // 1公开 2私密 3匿名，默认私密
+    const cost = flagNumber(context.flags, 'price', 0);
+
     const payload = {
-        memberId: String(memberId),
-        question,
-        questionType: flagNumber(context.flags, 'type', 1)
+        memberId: Number(memberId),
+        content: question,
+        type: privacyType,
+        answerType
     };
-    const priceId = flagString(context.flags, 'price', '');
-    if (priceId) payload.priceId = priceId;
+    if (cost) payload.cost = cost;
 
     const result = await context.pocket.sendFlipQuestion({ ...auth, payload });
     if (!result.success) throw new CliError(result.msg || '提问失败');

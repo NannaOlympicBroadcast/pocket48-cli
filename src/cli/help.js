@@ -58,7 +58,7 @@ const HELP_TOPICS = {
         ['weibo <成员>', '成员微博'],
         ['flip list', '我的翻牌记录（--limit --offset）'],
         ['flip prices <成员>', '翻牌价格'],
-        ['flip ask <成员> <问题>', '发起翻牌提问（--price --type）'],
+        ['flip ask <成员> <问题>', '发起翻牌提问（--price 鸡腿数 --type 1文字|2语音|3视频 --privacy 1公开|2私密|3匿名，默认私密）'],
         ['flip delete <questionId>', '撤回/删除提问（--type）'],
         ['area newest', '48 区最新帖'],
         ['area recommend', '48 区推荐帖'],

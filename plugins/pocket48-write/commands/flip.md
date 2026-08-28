@@ -20,13 +20,23 @@ allowed-tools: Bash(node:*)
 
 第一个词是成员、其余是问题时：
 
-1. **查价**：`snh48 flip prices <成员> --json`。把可选价位念给用户——
-   不同价位对应不同的 `priceId`，**不要**自己替用户挑贵的。
-2. **复述并等确认**：念一遍「向谁、问什么、花多少」，问「确认提问吗？」。
-   用户明确同意后才继续。
-3. **提问**：`snh48 flip ask <成员> <问题> --price <价格ID> --json`。
-   不带 `--price` 会走默认价位；用户没指定时也要在第 2 步说明默认价是多少。
+1. **查价**：`snh48 flip prices <成员> --json`。返回的 `customs` 数组里每档
+   `answerType`（1文字/2语音/3视频）对应三种可见性花费：`normalCost`(公开)、
+   `privateCost`(私密)、`anonymityCost`(匿名)，把用户关心的那档念给用户——
+   **不要**自己替用户挑贵的。
+2. **复述并等确认**：念一遍「向谁、问什么、哪种回答类型、公开/私密/匿名、花多少」，
+   问「确认提问吗？」。用户明确同意后才继续。
+3. **提问**：`snh48 flip ask <成员> <问题> --price <鸡腿数> --type <1文字|2语音|3视频> --privacy <1公开|2私密|3匿名>`。
+   `--type` 不带时默认 1（文字），`--privacy` 不带时默认 2（私密）；
+   用户没指定时也要在第 2 步说明默认值是什么。
 4. 回报结果，附上返回的 `question`。
+
+> 历史遗留提醒：早期版本这里错误地把请求字段写成了 `question`/`questionType`/`priceId`，
+> 且完全没传口袋 48 服务端要求的可见性字段 `type`（公开/私密/匿名），导致服务端收到
+> 无法识别的结构后只会兜底返回 `系统繁忙，请稍后再试`，很容易被误判成网络或风控问题。
+> 正确字段名参考自官方桌面客户端“牙牙消息”源码（`content`/`type`/`cost`/`answerType`，
+> 且 `memberId` 必须是 number）：https://github.com/yk1z/yaya_msg
+> `src/common/pocket-runtime.mjs` 的 `sendFlipQuestion()`。
 
 ## 撤回提问
 
